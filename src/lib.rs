@@ -30,11 +30,13 @@
 //! The reply has one line per path: `<algorithm> <digest> <path>`. A path that cannot be read
 //! gets `<path>: <reason>` instead, and the reply code is 550 if any path failed.
 //!
+//! After logging in, clients can send `HELP SITE HASH` for the usage, including the handler's
+//! default algorithm.
+//!
 //! [libunftp]: https://docs.rs/libunftp
-//! [`ServerBuilder::site_command`]: libunftp::ServerBuilder::site_command
+//! [`ServerBuilder::site_command`]: https://docs.rs/libunftp/latest/libunftp/struct.ServerBuilder.html#method.site_command
 
 use async_trait::async_trait;
-use libunftp::options::{Reply, ReplyCode, SiteCommandContext, SiteCommandHandler};
 use md5::Md5;
 use sha1::Sha1;
 use sha2::{Digest, Sha256};
@@ -42,10 +44,12 @@ use std::fmt;
 use std::str::FromStr;
 use tokio::io::AsyncReadExt;
 use unftp_core::auth::UserDetail;
+use unftp_core::controlchan::{Reply, ReplyCode};
+use unftp_core::site::{SiteCommandContext, SiteCommandHandler, SiteCommandHelp};
 use unftp_core::storage::{Metadata, StorageBackend};
 
 const MAX_PATHS: usize = 100;
-const USAGE: &str = "Usage: SITE HASH [-a SHA-256|SHA-1|MD5|CRC32] [--] <path>...";
+const ARGUMENTS: &str = "[-a SHA-256|SHA-1|MD5|CRC32] [--] <path>...";
 
 /// The hash algorithms that [`HashCommandHandler`] can compute.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -96,7 +100,7 @@ impl FromStr for HashAlgorithm {
 
 /// A [`SiteCommandHandler`] that implements `SITE HASH`.
 ///
-/// Register an instance with [`ServerBuilder::site_command`](libunftp::ServerBuilder::site_command)
+/// Register an instance with [`ServerBuilder::site_command`](https://docs.rs/libunftp/latest/libunftp/struct.ServerBuilder.html#method.site_command)
 /// under the name `"HASH"`. Algorithm names given by clients are case-insensitive.
 #[derive(Debug, Clone, Copy)]
 pub struct HashCommandHandler {
@@ -199,7 +203,7 @@ where
     Storage::Metadata: Metadata,
     User: UserDetail + 'static,
 {
-    let reader = context.storage.get(user, path, 0).await.map_err(|err| format!("{path}: {err}"))?;
+    let reader = context.storage().get(user, path, 0).await.map_err(|err| format!("{path}: {err}"))?;
     let digest = compute_hash(algorithm, reader).await.map_err(|err| format!("{path}: Failed to read: {err}"))?;
     Ok(format!("{algorithm} {digest} {path}"))
 }
@@ -217,12 +221,15 @@ where
     /// failed path still gets its own line. Malformed arguments give a syntax error, and an
     /// unauthenticated session gives `NotLoggedIn`.
     async fn handle(&self, context: &SiteCommandContext<Storage, User>) -> Reply {
-        let request = match self.parse_arguments(&context.arguments) {
+        let request = match self.parse_arguments(context.arguments()) {
             Ok(request) => request,
-            Err(problem) => return Reply::new_with_string(ReplyCode::ParameterSyntaxError, format!("{problem}. {USAGE}")),
+            Err(problem) => {
+                let message = format!("{problem}. Usage: SITE HASH {ARGUMENTS}");
+                return Reply::new(ReplyCode::ParameterSyntaxError, message.as_str());
+            }
         };
 
-        let Some(user) = context.user.as_ref() else {
+        let Some(user) = context.user() else {
             return Reply::new(ReplyCode::NotLoggedIn, "Please open a new connection to re-authenticate");
         };
 
@@ -238,6 +245,18 @@ where
         };
         let lines = results.into_iter().map(|result| result.unwrap_or_else(|line| line));
         Reply::new_multiline(code, lines)
+    }
+
+    /// Describes `SITE HASH` for `HELP SITE`, including the handler's default algorithm.
+    fn help(&self) -> SiteCommandHelp {
+        SiteCommandHelp::new("Show the hash of one or more files")
+            .with_usage(ARGUMENTS)
+            .with_description(format!(
+                "Without -a, {} is used. Algorithm names are case-insensitive.\n\
+                 Quote paths containing spaces, and put -- before a path starting with -.\n\
+                 At most {MAX_PATHS} paths. Each reply line is <algorithm> <digest> <path>.",
+                self.default_algorithm
+            ))
     }
 }
 
