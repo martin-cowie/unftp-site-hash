@@ -17,18 +17,17 @@ exclude = [".github/", "rustfmt.toml", "RELEASING.md"]
 [dependencies]
 async-trait = "0.1.91"
 crc32fast = "1.5.0"
-libunftp = "0.23.1"
 md-5 = "0.11.0"
 sha1 = "0.11.0"
 sha2 = "0.11.0"
 shell-words = "1.1.1"
 tokio = { version = "1.53.1", features = ["io-util"] }
-unftp-core = "0.1.0"
+unftp-core = "0.1.2"
 
 [dev-dependencies]
-tokio = { version = "1.53.1", features = ["macros", "rt-multi-thread"] }
-slog = "2.8.2"
-unftp-sbe-fs = "0.4.0"
+libunftp = "0.27.0"
+tokio = { version = "1.53.1", features = ["macros", "net", "rt-multi-thread"] }
+unftp-sbe-fs = "0.4.2"
 
 [lints.rust]
 missing_docs = "deny"
