@@ -5,18 +5,20 @@
 [![API Docs](https://docs.rs/unftp-site-hash/badge.svg)](https://docs.rs/unftp-site-hash)
 [![Crate License](https://img.shields.io/crates/l/unftp-site-hash.svg)](https://crates.io/crates/unftp-site-hash)
 
-Adds a `SITE HASH` command to [libunftp](https://github.com/bolcom/libunftp), letting FTP
+Adds a `SITE HASH` command to [libunftp](https://github.com/Cloudinvoke/libunftp), letting FTP
 clients request the server compute the hash files using SHA-256, SHA-1, MD5 or CRC32 algorithms.
 
 ## Getting started
+
+This extension uses the published `unftp-core` 0.1.2 API and works with libunftp 0.27.0.
 
 Add the crate to your project's dependencies in `Cargo.toml`:
 
 ```toml
 [dependencies]
-libunftp = "0.23"
-unftp-sbe-fs = "0.4"
-unftp-site-hash = "0.1"
+libunftp = "0.27.0"
+unftp-sbe-fs = "0.4.2"
+unftp-site-hash = "0.2"
 tokio = { version = "1", features = ["full"] }
 ```
 
@@ -49,8 +51,18 @@ SITE HASH -a sha1 "file with spaces.txt" other.bin
 SITE HASH -a crc32 -- -file-starting-with-dash
 ```
 
-The reply has one line per path, `<algorithm> <digest> <path>`. A path that cannot be read gets
-`<path>: <reason>` on its own line, and the reply code is 550 if any path failed.
+The usage is `SITE HASH [-a SHA-256|SHA-1|MD5|CRC32] [--] <path>...`.
+
+Use `-a ALGO` to set the algorithm. The default is the one the handler was configured with.
+Algorithm names are case-insensitive.
+
+Quote paths containing spaces. Include `--` before any path starting with `-`.
+
+A command handles a maximum of 100 paths. Each reply line is `<algorithm> <digest> <path>`. A path
+that cannot be read gets `<path>: <reason>` instead, and the reply code is 550 if any path failed.
+
+After logging in, clients can send `HELP SITE HASH` for the usage, including the handler's
+default algorithm.
 
 See the [examples](./examples) directory for a runnable server.
 
