@@ -21,14 +21,17 @@
 //! SITE HASH -a sha-1 -- -leading-dash.txt
 //! ```
 //!
-//! Without `-a`, the handler's configured default algorithm is used. Algorithm names are
-//! case-insensitive, and lower-case names are as normal as upper-case ones: `-a md5` and
-//! `-a MD5` are equivalent. Arguments are split the way a POSIX shell splits them, so quotes keep
-//! names containing spaces together, and `--` ends the options so that a name starting with `-`
-//! can be given as a path.
+//! The usage is `SITE HASH [-a SHA-256|SHA-1|MD5|CRC32] [--] <path>...`.
 //!
-//! The reply has one line per path: `<algorithm> <digest> <path>`. A path that cannot be read
-//! gets `<path>: <reason>` instead, and the reply code is 550 if any path failed.
+//! Use `-a ALGO` to set the algorithm. The default is the one the handler was configured with.
+//! Algorithm names are case-insensitive.
+//!
+//! Quote paths containing spaces. Include `--` before any path starting with `-`. Arguments are
+//! split the way a POSIX shell splits them.
+//!
+//! A command handles a maximum of 100 paths. Each reply line is `<algorithm> <digest> <path>`.
+//! A path that cannot be read gets `<path>: <reason>` instead, and the reply code is 550 if any
+//! path failed.
 //!
 //! After logging in, clients can send `HELP SITE HASH` for the usage, including the handler's
 //! default algorithm.
@@ -49,7 +52,7 @@ use unftp_core::site::{SiteCommandContext, SiteCommandHandler, SiteCommandHelp};
 use unftp_core::storage::{Metadata, StorageBackend};
 
 const MAX_PATHS: usize = 100;
-const ARGUMENTS: &str = "[-a SHA-256|SHA-1|MD5|CRC32] [--] <path>...";
+const USAGE: &str = "[-a SHA-256|SHA-1|MD5|CRC32] [--] <path>...";
 
 /// The hash algorithms that [`HashCommandHandler`] can compute.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -224,7 +227,7 @@ where
         let request = match self.parse_arguments(context.arguments()) {
             Ok(request) => request,
             Err(problem) => {
-                let message = format!("{problem}. Usage: SITE HASH {ARGUMENTS}");
+                let message = format!("{problem}. Usage: SITE HASH {USAGE}");
                 return Reply::new(ReplyCode::ParameterSyntaxError, message.as_str());
             }
         };
@@ -250,11 +253,11 @@ where
     /// Describes `SITE HASH` for `HELP SITE`, including the handler's default algorithm.
     fn help(&self) -> SiteCommandHelp {
         SiteCommandHelp::new("Show the hash of one or more files")
-            .with_usage(ARGUMENTS)
+            .with_usage(USAGE)
             .with_description(format!(
-                "Without -a, {} is used. Algorithm names are case-insensitive.\n\
-                 Quote paths containing spaces, and put -- before a path starting with -.\n\
-                 At most {MAX_PATHS} paths. Each reply line is <algorithm> <digest> <path>.",
+                "Use -a ALGO to set the algorithm. The default is {}. Algorithm names are case-insensitive.\n\
+                 Quote paths containing spaces. Include -- before any path starting with -.\n\
+                 Handles a maximum of {MAX_PATHS} paths. Each reply line is <algorithm> <digest> <path>.",
                 self.default_algorithm
             ))
     }

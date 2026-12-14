@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Breaking:** requires libunftp 0.27 (previously 0.23) and unftp-core 0.1.2. Applications on
+  earlier versions of libunftp should stay on unftp-site-hash 0.1.0.
+- `HELP SITE` now lists `HASH`, and `HELP SITE HASH` describes its syntax and default algorithm.
+- libunftp is no longer a dependency of this crate; the handler is built on unftp-core alone.
+
 ## 0.1.0 - 2026-10-13
 
 - Initial release: `HashCommandHandler` implementing `SITE HASH` for libunftp, supporting
