@@ -1,6 +1,6 @@
 [package]
 name = "unftp-site-hash"
-version = "0.1.0"
+version = "0.2.0"
 description = "Adds a SITE HASH command to libunftp, supporting SHA-256, SHA-1, MD5 and CRC32 file hashing"
 authors = ["Martin Cowie <martinjcowie@gmail.com>"]
 edition = "2024"

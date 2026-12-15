@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2026-12-15
 
 - **Breaking:** requires libunftp 0.27 (previously 0.23) and unftp-core 0.1.2. Applications on
   earlier versions of libunftp should stay on unftp-site-hash 0.1.0.
